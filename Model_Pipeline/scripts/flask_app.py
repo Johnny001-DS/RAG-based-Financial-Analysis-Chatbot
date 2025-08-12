@@ -90,28 +90,6 @@ def retrieve_context(query, index, documents, k=5):
     logger.info("Method: retrieve_context execution completed.")
     return retrieved_docs
 
-# # Function to generate the answer using the DPRReader (Facebook's model for QA)
-# def generate_answer(query, retrieved_docs):
-#     """Generate an answer to the query using the DPRReader model."""
-#     logger.info("Method: generate_answer execution started.")
-#     # Combine retrieved documents into a context for the model
-#     context = " ".join(retrieved_docs)
-#
-#     # Encode the query and context to generate the answer
-#     inputs = reader_tokenizer(query, context, return_tensors="pt", truncation=True, padding=True, max_length=512)
-#     with torch.no_grad():
-#         outputs = reader_model(**inputs)
-#
-#     # Get the best answer (usually in the 'start' and 'end' logits)
-#     start_idx = outputs.start_logits.argmax()
-#     end_idx = outputs.end_logits.argmax()
-#
-#     # Decode the answer from the tokens
-#     answer_tokens = inputs.input_ids[0][start_idx:end_idx + 1]
-#     answer = reader_tokenizer.decode(answer_tokens, skip_special_tokens=True)
-#     logger.info("Method: generate_answer execution completed.")
-#     return answer
-
 # Function to generate the answer using the custom Fine tuned ChatGPT-4o
 def generate_answer_with_fine_tuned_gpt(query, retrieved_docs):
     """Generate an answer to the query using the DPRReader model."""
@@ -120,20 +98,20 @@ def generate_answer_with_fine_tuned_gpt(query, retrieved_docs):
     context = " ".join(retrieved_docs)
 
     # Extract API key
-    API_KEY = config.get("api_key")
+    API_KEY = os.environ.get("OPENAI_API_KEY")
     client = OpenAI(api_key=API_KEY)
     # Specify your fine-tuned model name
-    fine_tuned_model =  config.get("fine_tuned_model_name")
+    fine_tuned_model =  os.environ.get("OPENAI_FINE_TUNED_MODEL")
     response = client.chat.completions.create(
         messages=[{
             "role": "user",
-            "content": "For question: "+ query +" and given relevant content : "  context;
+            "content": "For question: "+ query +" and given relevant content : " + context
             }],
         model= fine_tuned_model
     )
     answer = "Failed to get response from fine tuned model."
     try:
-        answer = response.choices[0].message.content)
+        answer = response.choices[0].message.content
     except (IndexError, AttributeError) as e:
         logger.info(f"An error occurred: {e}")
 
@@ -175,9 +153,6 @@ def update_alert_counter():
 if __name__ != "__main__":
     try:
         logger.info("Loading and initializing app configurations...")
-        # Load API keys from config.json
-        with open("config.json", "r") as config_file:
-              config = json.load(config_file)
 
         # Load models and tokenizers at startup
         logger.info("Preloading models and tokenizers...")
@@ -193,9 +168,6 @@ if __name__ != "__main__":
         question_encoder = DPRQuestionEncoder.from_pretrained(
             os.path.join(destination_folder, "question_encoder")
         )
-        reader_model = DPRReader.from_pretrained(
-            os.path.join(destination_folder, "reader_model")
-        )
         reader_tokenizer = DPRReaderTokenizer.from_pretrained(
             os.path.join(destination_folder, "reader_tokenizer")
         )
@@ -205,9 +177,12 @@ if __name__ != "__main__":
         logger.info("Models and tokenizers preloaded successfully.")
 
         # Firebase db for counter
-        cred = credentials.Certificate(config.get("Firebase_Account_Key"))
+        firebase_service_account_key_json = os.environ.get("FIREBASE_SERVICE_ACCOUNT_KEY_JSON")
+        firebase_db_url = os.environ.get("FIREBASE_DB_URL")
+
+        cred = credentials.Certificate(json.loads(firebase_service_account_key_json))
         firebase_admin.initialize_app(cred, {
-            'databaseURL': config.get("Firebase_DB_Url")
+            'databaseURL': firebase_db_url
         })
         # counter for 'incorrect response' option click
         ref = db.reference('/incorrect_response_counter')

@@ -3,7 +3,7 @@ steps:
   - name: 'gcr.io/cloud-builders/docker'
     args: [
       'build',
-      '-t', 'us-east1-docker.pkg.dev/theta-function-429605-j0/my-repo/fask-app:$(SHORT_SHA)',
+      '-t', 'us-east1-docker.pkg.dev/theta-function-429605-j0/my-repo/flask-app:$(SHORT_SHA)',
       '.'
     ]
 
