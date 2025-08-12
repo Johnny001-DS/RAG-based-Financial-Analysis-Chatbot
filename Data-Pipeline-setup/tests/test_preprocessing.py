@@ -7,7 +7,8 @@ from stockprices_preprocessing import preprocess_stock_data  # Import your funct
 # Mock Google Cloud Storage Client to avoid errors during tests
 @pytest.fixture(autouse=True)
 def mock_gcs_client(monkeypatch):
-    with patch('google.cloud.storage.Client'):
+    with patch('google.cloud.storage.Client'), \
+         patch('google.cloud.storage.Client.from_service_account_json'):
         yield
 
 # Sample preprocessed data based on your provided example

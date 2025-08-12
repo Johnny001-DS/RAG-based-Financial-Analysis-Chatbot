@@ -13,10 +13,7 @@ RAW_BUCKET_NAME = 'stock_prices-bucket'
 PREPROCESSED_BUCKET_NAME = 'stock_prices-bucket_preprocessed'
 SERVICE_ACCOUNT_JSON = os.getenv('GOOGLE_APPLICATION_CREDENTIALS')
 
-# Initialize Google Cloud Storage client
-storage_client = storage.Client.from_service_account_json(SERVICE_ACCOUNT_JSON)
-raw_bucket = storage_client.bucket(RAW_BUCKET_NAME)
-preprocessed_bucket = storage_client.bucket(PREPROCESSED_BUCKET_NAME)
+# storage_client is initialized within the functions that use it.
 
 def preprocess_stock_data(df):
     """Clean, transform, and add features to stock data DataFrame."""
@@ -28,6 +25,8 @@ def preprocess_stock_data(df):
 
 def load_raw_data_from_gcs(ticker):
     """Load raw data for the given ticker from GCS and convert it to a DataFrame."""
+    storage_client = storage.Client.from_service_account_json(SERVICE_ACCOUNT_JSON)
+    raw_bucket = storage_client.bucket(RAW_BUCKET_NAME)
     blobs = raw_bucket.list_blobs(prefix=f"historical/{ticker}/")
     data = []
 
@@ -59,6 +58,8 @@ def load_raw_data_from_gcs(ticker):
 
 def save_preprocessed_data_to_gcs(df, ticker):
     """Save preprocessed data to GCS in Parquet format with the specified folder structure."""
+    storage_client = storage.Client.from_service_account_json(SERVICE_ACCOUNT_JSON)
+    preprocessed_bucket = storage_client.bucket(PREPROCESSED_BUCKET_NAME)
     if df.empty:
         year, month, day = datetime.now().year, datetime.now().month, datetime.now().day
         folder_name = f"{ticker}/year={year}/month={month:02d}/day={day:02d}"

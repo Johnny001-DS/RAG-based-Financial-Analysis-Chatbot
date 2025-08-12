@@ -6,14 +6,7 @@ import os
 
 
 # Import the custom modules for fetching data
-
-dag_path = '/Users/karanbadlani/airflow'
-sys.path.insert(0, f"{dag_path}/scripts")
-
-# Set environment variables for the API key and Google Cloud credentials
-os.environ['POLYGON_API_KEY'] = 'kbU9wA0bTPzIwQxCyrIacqu4yYkuriwl'
-os.environ['GOOGLE_APPLICATION_CREDENTIALS'] = "google_creds.json"
-
+# The following scripts are expected to be in the Airflow scripts directory or in the PYTHONPATH.
 from fetch_news_articles import fetch_and_store_news
 from fetch_stock_data import store_data_to_gcs
 from stockprices_preprocessing import preprocess_all_data
